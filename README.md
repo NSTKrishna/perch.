@@ -143,7 +143,11 @@ Choosing a chat, or starting one, puts the dock away and opens the notch on it, 
 - Click the input to type. While you type, the notch stays open. Click elsewhere or press Esc to put it away. Switching to another app or desktop closes it too.
 - **Model ⌄** picks the model and effort, applied from the next message. Claude Code offers its family aliases (Fable, Opus, Sonnet, Haiku). Codex lists the models in its own `models_cache.json`, and its default comes from `config.toml`.
 - **Replies** are set for reading code: headings, lists, quotes and tables; code blocks with their language, syntax colours and Copy (long ones show their first lines); diffs in red and green. A link to a file, or the arrow beside a changed one, opens it in VS Code, or shows it in the Finder without it.
-- **Pets.** Each agent is shown as its own pet: Claude's from the Claude Code editor extension, Codex's from the Codex app (the one you picked there, or your own in `~/.codex/pets`). They act out the session: busy while it works, asking when it needs your approval, pleased or sorry when it ends, and now and then a blink or a wave when nothing's on. They are read from software already installed; Perch bundles no artwork, and an agent without a pet shows its logo. Reduce Motion keeps them still.
+- **Pets.** Each agent is shown as its own pet: Claude's from the Claude Code editor extension, Codex's from the Codex app (the one you picked there, or your own in `~/.codex/pets`). Gemini and Cursor come without one, so Perch has drawn them a star and a block. They act out the session: busy while it works, asking when it needs your approval, pleased or sorry when it ends, and now and then a blink or a wave when nothing's on. The makers' own pets are read from software already installed, never bundled; if one isn't on your Mac, the agent shows its logo. Reduce Motion keeps them still.
+- **Skydive.** When an agent finishes something that took 30 seconds or more while the notch is closed, its pet jumps out of the notch and parachutes down with the news ("Done in 2m 14s"). Click it to open that chat; leave it and it goes away by itself. If several finish together, they jump one after another. It works for Claude Code and Codex sessions in other apps too.
+  - The tag never shows what you asked or what was answered. Clicks go through everywhere except on the pet and its tag.
+  - It stays in during calls, and while the app you're in is playing something in full screen. With Reduce Motion it only fades in.
+  - Turn it off in Settings › More. Turning it on shows you a jump.
 - **Folders** sets the folder a new chat works in: one the agent has used before, or any other with Choose Folder…. The input says which ("Ask anything in NOTCHY…").
 - **The agent's name ⌄** opens the agent picker: Automatic (follow the agent you're using) or a specific agent, each with what it's doing on this Mac ("2 sessions in VS Code", "Not running").
 - **+**, dropping files on the notch, or **⌘V** attaches files. Their paths are added to your message, and files can be sent without typing anything.
@@ -187,7 +191,7 @@ Open from the gear in the side dock, or the menu bar icon. One short panel:
 - **Open on hover:** off, click the notch or the side tab instead.
 - **Side dock:** on the left or the right edge.
 - **Open at login.**
-- **More:** theme (match the agent, or one of nine), display, whether the closed notch shows work, whether to follow sessions in other apps, trackpad taps, the call voice (once Kokoro is installed; picking one plays a sample), and reset.
+- **More:** theme (match the agent, or one of nine), display, whether the closed notch shows work, Skydive, whether to follow sessions in other apps, trackpad taps, the call voice (once Kokoro is installed; picking one plays a sample), and reset.
 
 Preferences are saved in the `dev.notchy.Notchy` defaults the moment they change, and the notch picks them up live. Trackpad taps need a Force Touch trackpad.
 
@@ -232,6 +236,7 @@ How it finds things:
 | `Sources/Notchy/Notch/NotchViewModel.swift` | Open/closed state shared with the views |
 | `Sources/Notchy/SideDock/` | The side dock: its state, its panel on the left or right edge (hover, click, pull), its outline, and the picker cards |
 | `Sources/NotchyCore/Pets/`, `Sources/Notchy/Pets/` | The agents' pets: finding and reading them, what each mood plays, and the animated view |
+| `Sources/NotchyCore/Pets/Skydive.swift`, `Sources/Notchy/Skydive/` | Skydive: when a turn is worth a jump, the flight as a position for every moment (tested), its drawing, and the window it happens in |
 | `Sources/Notchy/Views/` | Notch shape, the spring animation between sizes, and the open notch's content |
 | `Sources/NotchyCore/Agents/` | Agent catalog, detection, search-path building and process matching. Tested with a fake Mac. |
 | `Sources/Notchy/Agents/SystemProbes.swift` | Real-system pieces: file checks, Launch Services, login-shell PATH, process list, `--version` |
@@ -252,6 +257,7 @@ NOTCHY_SEND="Explain this repo" .build/Perch.app/Contents/MacOS/Perch   # send o
 NOTCHY_DOCK=chats .build/Perch.app/Contents/MacOS/Perch            # keep the side dock open (or folders, live, live-detail, agent, model)
 NOTCHY_SETTINGS=appearance .build/Perch.app/Contents/MacOS/Perch               # open the menu bar panel on a section
 NOTCHY_DEMO_CYCLE=1 .build/Perch.app/Contents/MacOS/Perch                      # open/close on a loop, to record the animation
+NOTCHY_SKYDIVE=1 .build/Perch.app/Contents/MacOS/Perch                         # the agent's pet jumps once at launch (all: each agent's in turn)
 NOTCHY_ATTACH="/a.png:/b.txt" .build/Perch.app/Contents/MacOS/Perch            # attach files at launch, as a drop would
 ```
 
