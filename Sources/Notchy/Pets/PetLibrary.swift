@@ -42,6 +42,18 @@ final class PetLibrary {
     /// `nil` until it has been looked for.
     func entry(for agent: DetectedAgent) -> Entry? { entries[agent.id] }
 
+    /// The pet that jumps for an agent (see `SkydiveController`): its own, or else Perch's bird in the
+    /// agent's colour. A logo on a parachute is no messenger.
+    func jumper(for agentID: String, agent: DetectedAgent?) async -> PetArt? {
+        if let agent {
+            await load(agent)
+            // A view may be reading it already, in which case that call didn't wait for it.
+            for _ in 0..<40 where entry(for: agent) == nil { try? await Task.sleep(for: .milliseconds(50)) }
+            if case let .pet(art) = entry(for: agent) { return art }
+        }
+        return (PerchPet.pet(for: agentID) ?? PerchPet.bird(for: agentID)).map(PetArt.pixels)
+    }
+
     /// Reads the agent's pet if it hasn't been, or if another was chosen since.
     func load(_ agent: DetectedAgent) async {
         guard loading.insert(agent.id).inserted else { return }

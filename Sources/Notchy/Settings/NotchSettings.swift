@@ -101,6 +101,14 @@ final class NotchSettings {
         }
     }
     @ObservationIgnored var onFollowOutsideSessionsChange: ((Bool) -> Void)?
+    /// The agent's pet parachutes out of the closed notch when something long is done.
+    var skydive: Bool {
+        didSet {
+            save(skydive, "skydive")
+            if skydive, !oldValue { onSkydiveEnabled?() }
+        }
+    }
+    @ObservationIgnored var onSkydiveEnabled: (() -> Void)?
     /// Agents run their tools without asking: every request from a session NOTCHY runs is
     /// allowed as it arrives. Off unless the user turns it on.
     var autoApprove: Bool {
@@ -138,6 +146,7 @@ final class NotchSettings {
         pageShortcuts = bool("pageShortcuts", true)
         followOutsideSessions = bool("followOutsideSessions", true)
         autoApprove = bool("autoApprove", false)
+        skydive = bool("skydive", true)
         NotchMotion.style = motionStyle
     }
 
@@ -147,7 +156,7 @@ final class NotchSettings {
         expandOnHover = true; hoverSensitivity = .balanced; display = .automatic; dockSide = .right
         matchAgentTheme = true; themePreset = "graphite"; customAccentHex = nil; proseStyle = .automatic
         motionStyle = .smooth; hoverSwell = true; showActivityWhileClosed = true; pageShortcuts = true
-        followOutsideSessions = true; autoApprove = false; callVoice = CallVoice.standard.id
+        followOutsideSessions = true; autoApprove = false; skydive = true; callVoice = CallVoice.standard.id
     }
 
     private func save(_ value: Any?, _ key: String) {

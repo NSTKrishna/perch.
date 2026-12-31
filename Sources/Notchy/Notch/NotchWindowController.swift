@@ -64,6 +64,16 @@ final class NotchWindowController {
     private let settings: NotchSettings
 
     var isOpen: Bool { model.isOpen }
+    /// Where an agent's pet leaves the closed notch: under its place on the left wing while that shows it,
+    /// otherwise under the middle. On the notch's lower edge, in screen coordinates.
+    func petExit(of agentID: String) -> CGPoint {
+        let geometry = model.geometry, y = geometry.screenFrame.maxY - geometry.closedSize.height
+        guard model.showsPreview, let preview = model.chat.closedPreview, !preview.turn.phase.isActive,
+              preview.agent?.id == agentID else {
+            return CGPoint(x: geometry.screenFrame.midX, y: y)
+        }
+        return CGPoint(x: geometry.shapeRect(model.shapeSize).minX + NotchViewModel.Layout.compactWingPadding + 12, y: y)
+    }
     /// Called once the notch has opened (`true`) or closed (`false`).
     var onOpenChange: ((Bool) -> Void)?
     /// Whether the side dock is open: its live lists update at once too, rather than cross-fading.

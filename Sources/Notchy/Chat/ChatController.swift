@@ -78,6 +78,10 @@ final class ChatController {
     /// A session started outside NOTCHY finished while the notch was closed: the closed notch
     /// shows it until the notch is opened (or a couple of minutes pass).
     private(set) var unseenOutsideSessionID: String?
+    /// The agent whose pet is out of the notch, parachuting: it isn't drawn in its usual place too.
+    var skydivingAgentID: String?
+    /// How long turns take, by turn (or session, for ones elsewhere).
+    @ObservationIgnored private var turnClock = TurnClock()
     /// Sessions NOTCHY itself has run, which already show as its own conversations.
     @ObservationIgnored private var startedHere: Set<String> = []
     /// Sessions elsewhere the user turned down, by choosing a new chat, an agent or a folder while
@@ -486,6 +490,7 @@ final class ChatController {
     private func outsideSessionChanged(_ session: LiveSession, started: Bool) {
         if started {
             if unseenOutsideSessionID == session.id { changingPreview { unseenOutsideSessionID = nil } }
+            turnClock.began(session.id, start: session.turnStarted)
             targetIfIdle(session)
             store.refreshForNotch() // Which agent is in use may have changed: the side dock's logo follows it.
             return
@@ -494,11 +499,33 @@ final class ChatController {
         if let current, current.agentSessionID == session.id { reloadTranscript(of: current.id, from: summary(of: session)) }
         changingPreview { unseenOutsideSessionID = session.id }
         onReplyEnded?() // A tap on the trackpad; cleared at once if the notch is open.
+        let took = turnClock.ended(session.id, start: session.turnStarted, at: session.lastEvent)
+        onTurnFinished?(FinishedTurn(source: .outside(session), agentID: session.agentID, phase: session.turn.phase, took: took))
         let id = session.id
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(Self.doneShowsFor))
             guard let self, self.unseenOutsideSessionID == id else { return }
             self.changingPreview { self.unseenOutsideSessionID = nil }
+        }
+    }
+
+    /// A turn that has just ended, here or in another app.
+    struct FinishedTurn {
+        enum Source { case conversation(UUID), outside(LiveSession) }
+        let source: Source
+        let agentID: String
+        let phase: AgentTurn.Phase
+        /// How long it ran, if that is known.
+        let took: TimeInterval?
+    }
+
+    /// Shows the chat a finished turn belongs to.
+    func open(_ finished: FinishedTurn) {
+        switch finished.source {
+        case let .conversation(id):
+            if let conversation = conversations.first(where: { $0.id == id }) { open(conversation) }
+        case let .outside(session):
+            openSession(summary(of: session))
         }
     }
 
@@ -1102,6 +1129,7 @@ final class ChatController {
         guard let index = index(of: conversationID) else { return }
         changingPreview { conversations[index].turns.append(turn) }
         conversations[index].updated = .now
+        turnClock.began(turn.id)
         let conversation = conversations[index]
         Task {
             let capabilities = await store.resolvedCapabilities(of: agent) ?? .baseline(for: backend)
@@ -1210,11 +1238,17 @@ final class ChatController {
             self.changingPreview { self.unseenReplyID = nil }
         }
         onReplyEnded?()
+        if let conversation = conversations.first(where: { $0.id == id }), let turn = conversation.turns.last {
+            onTurnFinished?(FinishedTurn(source: .conversation(id), agentID: conversation.agentID, phase: turn.phase,
+                                         took: turnClock.ended(turn.id)))
+        }
     }
 
     /// Set by the window controller, which knows whether the notch is open (and so whether the
     /// reply has been seen as it arrived).
     var onReplyEnded: (() -> Void)?
+    /// Any turn ended, here or in another app, with the notch open or not.
+    var onTurnFinished: ((FinishedTurn) -> Void)?
     /// Set by the window controller to animate changes that resize the closed notch.
     var onPreviewChange: ((() -> Void) -> Void)?
 

@@ -113,6 +113,8 @@ struct SimpleSettings: View {
                 }
             }
             SettingsToggle(title: "Show work in the closed notch", isOn: $settings.showActivityWhileClosed)
+            SettingsToggle(title: "Skydive", subtitle: "The pet jumps when work is done",
+                           isOn: $settings.skydive)
             SettingsToggle(title: "Follow sessions in other apps", isOn: $settings.followOutsideSessions)
             SettingsToggle(title: "Trackpad taps", isOn: $settings.hapticsEnabled)
             SettingsRow(title: "Reset settings") {
