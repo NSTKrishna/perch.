@@ -10,7 +10,8 @@
     "C": "A Claude Code session started outside Perch (in orbit-web). The closed notch notices it, the dock lists it under Working now, its page is opened and Continue Here opens the notch on it. 34 s notch, 45 s dock.",
     "D": "Two Perch sessions at once (orbit-api and orbit-web). Dock: both under Working now, model and effort card, Folders, back to Chats, the other session chosen. 38 s.",
     "E": "Small interactions: the closed notch showing activity then opening, an image attached, the dock's agent card switching Claude Code to Codex. 30 s notch, 19 s dock.",
-    "F": "Perch 0.3.0's side dock, recorded later for the landing page only: not in the film. The demo home holds four earlier runs on the sample projects, dated so that each day group has one; the one under Working now is a replay of its real log. 21 s dock."
+    "F": "Perch 0.3.0's side dock, recorded later for the landing page only: not in the film. The demo home holds four earlier runs on the sample projects, dated so that each day group has one; the one under Working now is a replay of its real log. 21 s dock.",
+    "G": "Skydive, recorded later for the landing page only: not in the film. The pets jump with NOTCHY_SKYDIVE, so no task ran and the times on their tags are samples. 21 s notch."
   },
   "clips": [
     {
@@ -173,6 +174,16 @@
       "sourceStart": 2.6,
       "sourceDuration": 15.0,
       "shows": "0.7 s opens on Chats by day; 4.0 s Folders, one unfolded; 7.2 s Chats; 8.6 s a search; 11.8 s cleared; 13.5 s closes",
+      "usedInScene": null,
+      "filmTime": null
+    },
+    {
+      "file": "assets/recordings/skydive.webm",
+      "take": "G",
+      "window": "notch",
+      "sourceStart": 0.0,
+      "sourceDuration": 17.2,
+      "shows": "0.5 s Claude's pet jumps; 5.6 s lands; 8.0 s gone; 9.4 s Codex's pet jumps; 14.3 s lands",
       "usedInScene": null,
       "filmTime": null
     },

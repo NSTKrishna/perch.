@@ -21,6 +21,8 @@ struct NotchPreviewView: View {
                 HStack(spacing: 5) {
                     if let agent = preview.agent ?? chat.agent {
                         AgentPet(agent: agent, mood: PetMood(activity.kind), size: 24, isAwake: !model.isOpen)
+                            // Out with the news: see `SkydiveController`.
+                            .opacity(chat.skydivingAgentID == agent.id && !preview.turn.phase.isActive ? 0 : 1)
                             .id(agent.id)
                             .transition(.opacity.combined(with: .scale(scale: 0.7)))
                     }

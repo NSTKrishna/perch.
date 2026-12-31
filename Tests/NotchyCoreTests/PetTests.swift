@@ -64,6 +64,14 @@ import Testing
         #expect(CodexPet.sheet(id: "codex", dataDirectory: nil, appPaths: ["/nowhere.app"]) == nil)
     }
 
+    @Test func takesTheWholeSheetFromTheNewerApp() throws {
+        // The pictures have an archive of their own, and each pet a strip with its first row besides.
+        let app = try Self.makeApp(files: ["codex-spritesheet-v6.11.webp": "ROW", "codex-spritesheet-v6.22.webp": "WHOLE SHEET",
+                                           "codex-spritesheet-v6.33.webp": "ROW"], archive: "webview")
+        defer { try? FileManager.default.removeItem(at: app) }
+        #expect(CodexPet.sheet(id: "codex", dataDirectory: nil, appPaths: [app.path]) == Data("WHOLE SHEET".utf8))
+    }
+
     @Test func readsTheUsersOwnPet() throws {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: home) }
@@ -91,7 +99,7 @@ import Testing
     }
 
     /// An app bundle holding an archive with these files in `webview/assets`.
-    private static func makeApp(files: [String: String]) throws -> URL {
+    private static func makeApp(files: [String: String], archive name: String = "app") throws -> URL {
         var entries: [String: Any] = [:], contents = Data()
         for (name, text) in files.sorted(by: { $0.key < $1.key }) {
             entries[name] = ["size": text.utf8.count, "offset": "\(contents.count)", "integrity": ["hash": "x"]] as [String: Any]
@@ -109,7 +117,7 @@ import Testing
         let app = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".app")
         let resources = app.appendingPathComponent("Contents/Resources")
         try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
-        try archive.write(to: resources.appendingPathComponent("app.asar"))
+        try archive.write(to: resources.appendingPathComponent(name + ".asar"))
         return app
     }
 
@@ -120,6 +128,26 @@ import Testing
         <svg width="40" height="30" viewBox="0 0 40 30" fill="none"><path d="M0 10V0H10V10H0ZM10 10V0H20V10H10ZM20 10V0H30V10H20Z\
         M0 20V10H10V20H0ZM10 20V15H20V20H10ZM20 20V15H30V20H20ZM0 30V20H10V30H0ZM20 30V20H30V30H20Z" fill="#AA5533"/></svg>
         """
+
+    @Test func perchsOwnPetsAreWhole() throws {
+        for pet in [PerchPet.pet(for: "gemini-cli"), PerchPet.pet(for: "cursor"), PerchPet.bird(for: "claude-code"), PerchPet.bird(for: "codex")] {
+            let pet = try #require(pet)
+            // Built like Claude's, 47 by 38, so the same moves suit them.
+            #expect(abs(pet.size.width - 47) < 1.5 && abs(pet.size.height - 38) < 1.5)
+            #expect(pet.eyes.count == 2 && pet.eyes[0].minX < pet.eyes[1].minX)
+            #expect(pet.legs.count == pet.legColors.count && pet.legs.allSatisfy { $0.minY == 0 })
+            let whole = CGRect(origin: .zero, size: pet.size).insetBy(dx: -0.01, dy: -0.01)
+            #expect((pet.body + pet.eyes + pet.legs + pet.paint.map(\.rect)).allSatisfy(whole.contains))
+        }
+        #expect(PerchPet.pet(for: "claude-code") == nil) // Has its own.
+        #expect(PerchPet.bird(for: "claude-code")?.color != PerchPet.bird(for: "codex")?.color)
+    }
+
+    @Test func aDrawingWithAMistakeIsNoPet() {
+        #expect(PixelPet(rows: ["#o#o#", "l..r"], colors: ["#": "#000000", "l": "#000000", "r": "#000000"]) == nil)
+        #expect(PixelPet(rows: ["#o#x#", "l...r"], colors: ["#": "#000000", "l": "#000000", "r": "#000000"]) == nil)
+        #expect(PixelPet(rows: ["#o#o#", "l...r"], colors: ["#": "#000000", "l": "#000000", "r": "#000000"]) != nil)
+    }
 
     @Test func takesAPixelPetApart() throws {
         let pet = try #require(PixelPet(svg: Self.drawing))

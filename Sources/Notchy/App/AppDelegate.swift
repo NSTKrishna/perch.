@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var notch: NotchWindowController?
     /// The tab on the right edge of the screen: everything that isn't the chat.
     private var sideDock: SideDockController?
+    /// The agents' pets, parachuting out of the notch with the news.
+    private var skydive: SkydiveController?
     /// Turns SIGTERM (`kill`, logout, system shutdown) into a normal quit, so agents are stopped and
     /// pending approvals are denied instead of being left running.
     private var terminationSignal: DispatchSourceSignal?
@@ -31,7 +33,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // there opens in the notch.
         let dock = SideDockController(chat: chat, settings: preferences) { [weak self] in self?.menuBar.show() }
         dock.model.onOpenChat = { [weak controller] in controller?.openOnChat() }
-        controller.onOpenChange = { [weak dock] isOpen in dock?.notchChanged(isOpen: isOpen) }
+        let skydive = SkydiveController(chat: chat, settings: preferences, notch: controller)
+        self.skydive = skydive
+        chat.onTurnFinished = { [weak skydive] finished in skydive?.turnFinished(finished) }
+        preferences.onSkydiveEnabled = { [weak skydive] in skydive?.sample() }
+        controller.onOpenChange = { [weak dock, weak skydive] isOpen in
+            dock?.notchChanged(isOpen: isOpen)
+            if isOpen { skydive?.end() }
+        }
         controller.isSideDockOpen = { [weak dock] in dock?.isOpen ?? false }
         controller.start()
         dock.start()
@@ -61,6 +70,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await agents.rescan()
             // Sessions started anywhere (terminal, editor, the agents' apps) show in the notch.
             chat.followOutsideSessions(preferences.followOutsideSessions)
+            // Development aid: `NOTCHY_SKYDIVE=1` has the pet jump once at launch; `all`, or agents'
+            // ids with commas between, has each jump in turn, on this Mac or not.
+            if let who = ProcessInfo.processInfo.environment["NOTCHY_SKYDIVE"] {
+                skydive.sample(who == "1" ? [] : who == "all" ? ["claude-code", "codex", "gemini-cli", "cursor"]
+                               : who.split(separator: ",").map(String.init))
+            }
             // Back on the session that was on screen when NOTCHY last quit, not a blank chat.
             await chat.restoreLastSession()
             // Development aid: `NOTCHY_SEND="…"` sends one prompt once agents are found.
@@ -81,6 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        skydive?.end()
         notch?.stop()
         sideDock?.stop()
         chat.stashDraft()  // Keep whatever was typed for next time.

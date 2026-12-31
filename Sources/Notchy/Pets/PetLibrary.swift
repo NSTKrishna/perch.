@@ -7,7 +7,7 @@ import NotchyCore
 enum PetArt: Equatable {
     /// A Codex pet: every pose drawn frame by frame.
     case sprites(PetSprites)
-    /// Claude's pet: blocks, moved by Perch.
+    /// Claude's pet, and the ones drawn for Perch: blocks, moved by Perch.
     case pixels(PixelPet)
 
     static func == (one: PetArt, other: PetArt) -> Bool {
@@ -21,7 +21,8 @@ enum PetArt: Equatable {
 
 /// Each agent's pet, read once from the software it comes with on this Mac: Claude's from its editor
 /// extension, Codex's from the Codex app (the one chosen there, or the user's own). Perch bundles
-/// none of them, and an agent whose pet isn't here keeps its logo.
+/// neither. Gemini and Cursor come without one, so Perch has drawn theirs (`PerchPet`). An agent
+/// whose pet isn't here keeps its logo.
 @MainActor
 @Observable
 final class PetLibrary {
@@ -40,6 +41,18 @@ final class PetLibrary {
 
     /// `nil` until it has been looked for.
     func entry(for agent: DetectedAgent) -> Entry? { entries[agent.id] }
+
+    /// The pet that jumps for an agent (see `SkydiveController`): its own, or else Perch's bird in the
+    /// agent's colour. A logo on a parachute is no messenger.
+    func jumper(for agentID: String, agent: DetectedAgent?) async -> PetArt? {
+        if let agent {
+            await load(agent)
+            // A view may be reading it already, in which case that call didn't wait for it.
+            for _ in 0..<40 where entry(for: agent) == nil { try? await Task.sleep(for: .milliseconds(50)) }
+            if case let .pet(art) = entry(for: agent) { return art }
+        }
+        return (PerchPet.pet(for: agentID) ?? PerchPet.bird(for: agentID)).map(PetArt.pixels)
+    }
 
     /// Reads the agent's pet if it hasn't been, or if another was chosen since.
     func load(_ agent: DetectedAgent) async {
@@ -75,7 +88,7 @@ final class PetLibrary {
             let sheet = CodexPet.sheet(id: id, dataDirectory: agent.dataDirectory, appPaths: agent.apps.map(\.path))
             return Found(source: source, art: sheet.flatMap(PetSprites.init(sheet:)).map(PetArt.sprites))
         default:
-            return known == nil ? Found(source: "none", art: nil) : nil
+            return known == nil ? Found(source: "perch", art: PerchPet.pet(for: agent.id).map(PetArt.pixels)) : nil
         }
     }
 }
