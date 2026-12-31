@@ -64,6 +64,14 @@ import Testing
         #expect(CodexPet.sheet(id: "codex", dataDirectory: nil, appPaths: ["/nowhere.app"]) == nil)
     }
 
+    @Test func takesTheWholeSheetFromTheNewerApp() throws {
+        // The pictures have an archive of their own, and each pet a strip with its first row besides.
+        let app = try Self.makeApp(files: ["codex-spritesheet-v6.11.webp": "ROW", "codex-spritesheet-v6.22.webp": "WHOLE SHEET",
+                                           "codex-spritesheet-v6.33.webp": "ROW"], archive: "webview")
+        defer { try? FileManager.default.removeItem(at: app) }
+        #expect(CodexPet.sheet(id: "codex", dataDirectory: nil, appPaths: [app.path]) == Data("WHOLE SHEET".utf8))
+    }
+
     @Test func readsTheUsersOwnPet() throws {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: home) }
@@ -91,7 +99,7 @@ import Testing
     }
 
     /// An app bundle holding an archive with these files in `webview/assets`.
-    private static func makeApp(files: [String: String]) throws -> URL {
+    private static func makeApp(files: [String: String], archive name: String = "app") throws -> URL {
         var entries: [String: Any] = [:], contents = Data()
         for (name, text) in files.sorted(by: { $0.key < $1.key }) {
             entries[name] = ["size": text.utf8.count, "offset": "\(contents.count)", "integrity": ["hash": "x"]] as [String: Any]
@@ -109,7 +117,7 @@ import Testing
         let app = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".app")
         let resources = app.appendingPathComponent("Contents/Resources")
         try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
-        try archive.write(to: resources.appendingPathComponent("app.asar"))
+        try archive.write(to: resources.appendingPathComponent(name + ".asar"))
         return app
     }
 

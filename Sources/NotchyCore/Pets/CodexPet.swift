@@ -23,7 +23,9 @@ public enum CodexPet {
            let data = customSheet(name: String(id.dropFirst("custom:".count)), dataDirectory: dataDirectory) {
             return data
         }
-        let archives = appPaths.compactMap { AsarArchive(path: $0 + "/Contents/Resources/app.asar") }
+        // Codex keeps its pictures in `webview.asar`; until December 2026 they were in `app.asar`.
+        let archives = appPaths.flatMap { app in ["webview", "app"].map { "\(app)/Contents/Resources/\($0).asar" } }
+            .compactMap(AsarArchive.init(path:))
         for name in isPlainName(id) && id != defaultID ? [id, defaultID] : [defaultID] {
             for archive in archives {
                 if let data = archive.file(prefix: name + "-spritesheet-", suffix: ".webp") { return data }
@@ -75,23 +77,24 @@ public struct AsarArchive {
         base = UInt64(8 + number(at: 4))
     }
 
-    /// The first file whose name starts and ends like this (names carry a hash in the middle).
+    /// The biggest file whose name starts and ends like this (names carry a hash in the middle).
+    /// A pet's sheet is there twice, the other being only its first row.
     public func file(prefix: String, suffix: String) -> Data? {
         let needle = Data("\"\(prefix)".utf8)
-        var from = index.startIndex
+        var from = index.startIndex, best: (position: UInt64, size: Int)?
         while let match = index.range(of: needle, in: from..<index.endIndex) {
             from = match.upperBound
             guard let nameEnd = index[match.upperBound...].firstIndex(of: UInt8(ascii: "\"")),
                   index[match.lowerBound..<nameEnd].elementsEqualSuffix(suffix),
                   let entry = object(after: nameEnd),
-                  let size = entry["size"] as? Int, size > 0, size <= Self.maximumFile,
+                  let size = entry["size"] as? Int, size > best?.size ?? 0, size <= Self.maximumFile,
                   let offset = (entry["offset"] as? String).flatMap(UInt64.init) else { continue }
             let (position, overflow) = base.addingReportingOverflow(offset)
-            guard !overflow, (try? handle.seek(toOffset: position)) != nil,
-                  let data = try? handle.read(upToCount: size), data.count == size else { continue }
-            return data
+            if !overflow { best = (position, size) }
         }
-        return nil
+        guard let best, (try? handle.seek(toOffset: best.position)) != nil,
+              let data = try? handle.read(upToCount: best.size), data.count == best.size else { return nil }
+        return data
     }
 
     /// The JSON object that follows a name: `"name":{…}`.
