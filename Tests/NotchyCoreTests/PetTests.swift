@@ -129,6 +129,26 @@ import Testing
         M0 20V10H10V20H0ZM10 20V15H20V20H10ZM20 20V15H30V20H20ZM0 30V20H10V30H0ZM20 30V20H30V30H20Z" fill="#AA5533"/></svg>
         """
 
+    @Test func perchsOwnPetsAreWhole() throws {
+        for pet in [PerchPet.pet(for: "gemini-cli"), PerchPet.pet(for: "cursor"), PerchPet.bird(for: "claude-code"), PerchPet.bird(for: "codex")] {
+            let pet = try #require(pet)
+            // Built like Claude's, 47 by 38, so the same moves suit them.
+            #expect(abs(pet.size.width - 47) < 1.5 && abs(pet.size.height - 38) < 1.5)
+            #expect(pet.eyes.count == 2 && pet.eyes[0].minX < pet.eyes[1].minX)
+            #expect(pet.legs.count == pet.legColors.count && pet.legs.allSatisfy { $0.minY == 0 })
+            let whole = CGRect(origin: .zero, size: pet.size).insetBy(dx: -0.01, dy: -0.01)
+            #expect((pet.body + pet.eyes + pet.legs + pet.paint.map(\.rect)).allSatisfy(whole.contains))
+        }
+        #expect(PerchPet.pet(for: "claude-code") == nil) // Has its own.
+        #expect(PerchPet.bird(for: "claude-code")?.color != PerchPet.bird(for: "codex")?.color)
+    }
+
+    @Test func aDrawingWithAMistakeIsNoPet() {
+        #expect(PixelPet(rows: ["#o#o#", "l..r"], colors: ["#": "#000000", "l": "#000000", "r": "#000000"]) == nil)
+        #expect(PixelPet(rows: ["#o#x#", "l...r"], colors: ["#": "#000000", "l": "#000000", "r": "#000000"]) == nil)
+        #expect(PixelPet(rows: ["#o#o#", "l...r"], colors: ["#": "#000000", "l": "#000000", "r": "#000000"]) != nil)
+    }
+
     @Test func takesAPixelPetApart() throws {
         let pet = try #require(PixelPet(svg: Self.drawing))
         #expect(pet.size == CGSize(width: 40, height: 30))

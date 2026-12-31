@@ -245,7 +245,7 @@ private final class SpriteActor: PetActor {
 
 // MARK: - Pixels
 
-/// Claude's pet: its body, eyes and legs, each moved on its own. Distances are in the drawing's
+/// A pet in blocks, Claude's or Perch's: its body, eyes and legs, each moved on its own. Distances are in the drawing's
 /// units, where a block is about 4 wide and 9 tall.
 private final class PixelActor: PetActor {
     private let pet = CALayer()
@@ -254,7 +254,8 @@ private final class PixelActor: PetActor {
     private var legs: [CAShapeLayer] = []
 
     init(_ drawing: PixelPet, stage: CALayer, size: CGFloat) {
-        let color = Color(hex: drawing.color).map { NSColor($0).cgColor } ?? NSColor.orange.cgColor
+        func cgColor(_ hex: String) -> CGColor { Color(hex: hex).map { NSColor($0).cgColor } ?? NSColor.orange.cgColor }
+        let color = cgColor(drawing.color)
         let scale = size / max(drawing.size.width, drawing.size.height)
         pet.bounds = CGRect(origin: .zero, size: drawing.size)
         pet.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -263,11 +264,11 @@ private final class PixelActor: PetActor {
         pet.setValue(scale, forKeyPath: "transform.scale")
         stage.addSublayer(pet)
 
-        for block in drawing.legs {
+        for (index, block) in drawing.legs.enumerated() {
             let leg = CAShapeLayer()
             // Reaching up into the body, so no gap opens while it bobs.
             leg.path = CGPath(rect: CGRect(x: block.minX, y: block.minY, width: block.width, height: block.height + 5), transform: nil)
-            leg.fillColor = color
+            leg.fillColor = index < drawing.legColors.count ? cgColor(drawing.legColors[index]) : color
             pet.addSublayer(leg)
             legs.append(leg)
         }
@@ -281,6 +282,13 @@ private final class PixelActor: PetActor {
         body.path = shape.normalized(using: .winding) // One outline, so no seams show between blocks.
         body.fillColor = color
         torso.addSublayer(body)
+        for (hex, blocks) in Dictionary(grouping: drawing.paint, by: \.color) {
+            let coat = CAShapeLayer(), shape = CGMutablePath()
+            blocks.forEach { shape.addRect($0.rect.insetBy(dx: -0.05, dy: -0.05)) }
+            coat.path = shape.normalized(using: .winding)
+            coat.fillColor = cgColor(hex)
+            torso.addSublayer(coat)
+        }
 
         let sockets = CGMutablePath(), around = drawing.eyes.dropFirst().reduce(drawing.eyes[0]) { $0.union($1) }
         drawing.eyes.forEach { sockets.addRect($0.offsetBy(dx: -around.minX, dy: -around.minY)) }

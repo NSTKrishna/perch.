@@ -12,6 +12,25 @@ public struct PixelPet: Equatable, Sendable {
     public let legs: [CGRect]
     /// `#RRGGBB`.
     public let color: String
+    /// Blocks in other colours, over the body.
+    public let paint: [Paint]
+    /// One for each leg, or none when they are the body's colour.
+    public let legColors: [String]
+
+    public struct Paint: Equatable, Sendable {
+        public let rect: CGRect
+        public let color: String
+    }
+
+    init(size: CGSize, body: [CGRect], eyes: [CGRect], legs: [CGRect], color: String, paint: [Paint], legColors: [String]) {
+        self.size = size
+        self.body = body
+        self.eyes = eyes
+        self.legs = legs
+        self.color = color
+        self.paint = paint
+        self.legColors = legColors
+    }
 
     public init?(svg: String) {
         guard let box = Self.attribute("viewBox", in: svg)?.split(separator: " ").compactMap({ Double($0) }), box.count == 4,
@@ -36,6 +55,8 @@ public struct PixelPet: Equatable, Sendable {
         self.legs = legs.map(upright).sorted { $0.minX < $1.minX }
         let fill = Self.attribute("fill", in: path.isEmpty ? svg : String(svg[(svg.range(of: path)?.upperBound ?? svg.startIndex)...]))
         color = fill.flatMap { $0.hasPrefix("#") && $0.count == 7 ? $0 : nil } ?? "#D97757"
+        paint = []
+        legColors = []
     }
 
     private static func attribute(_ name: String, in text: String) -> String? {
